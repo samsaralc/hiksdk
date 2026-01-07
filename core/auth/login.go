@@ -52,7 +52,7 @@ func initSDK() error {
 	}
 
 	// 设置连接超时参数
-	C.NET_DVR_SetConnectTime(2000, 5) // 连接超时2秒，重试5次
+	C.NET_DVR_SetConnectTime(10000, 3) // 连接超时10秒，重试3次
 	// 设置重连参数
 	C.NET_DVR_SetReconnect(10000, 1) // 重连间隔10秒，启用重连
 
