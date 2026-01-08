@@ -34,9 +34,16 @@ var (
 	sdkInitialized bool
 )
 
-// initSDK 初始化SDK（私有方法）
-// 登录前会自动调用
-func initSDK() error {
+// InitSDK 初始化SDK
+// 参数：
+//   - timeout: 连接超时时间（毫秒），0表示使用默认值2000ms
+//   - retryCount: 连接失败重试次数，0表示使用默认值5次
+//   - reconnectInterval: 重连间隔（毫秒），0表示使用默认值10000ms
+//   - enableReconnect: 是否启用自动重连
+//
+// 返回值：
+//   - error: 错误信息，成功时为nil
+func InitSDK(timeout, retryCount, reconnectInterval int, enableReconnect bool) error {
 	sdkMutex.Lock()
 	defer sdkMutex.Unlock()
 
@@ -51,13 +58,30 @@ func initSDK() error {
 		return fmt.Errorf("SDK初始化失败")
 	}
 
+	// 设置默认值
+	if timeout == 0 {
+		timeout = 2000
+	}
+	if retryCount == 0 {
+		retryCount = 5
+	}
+	if reconnectInterval == 0 {
+		reconnectInterval = 10000
+	}
+
 	// 设置连接超时参数
-	C.NET_DVR_SetConnectTime(2000, 5) // 连接超时2秒，重试5次
+	C.NET_DVR_SetConnectTime(C.DWORD(timeout), C.DWORD(retryCount))
+
 	// 设置重连参数
-	C.NET_DVR_SetReconnect(10000, 1) // 重连间隔10秒，启用重连
+	reconnectFlag := C.BOOL(0)
+	if enableReconnect {
+		reconnectFlag = C.BOOL(1)
+	}
+	C.NET_DVR_SetReconnect(C.DWORD(reconnectInterval), reconnectFlag)
 
 	sdkInitialized = true
-	log.Println("✓ 海康SDK初始化成功")
+	log.Printf("✓ 海康SDK初始化成功 - 超时: %dms, 重试: %d次, 重连间隔: %dms, 自动重连: %v",
+		timeout, retryCount, reconnectInterval, enableReconnect)
 	return nil
 }
 
@@ -92,8 +116,8 @@ func Cleanup() error {
 //   - error: 错误信息，成功时为nil
 func SetLogConfig(level int, logDir string, autoDelete bool) error {
 	// 确保SDK已初始化
-	if err := initSDK(); err != nil {
-		return err
+	if !sdkInitialized {
+		return fmt.Errorf("SDK未初始化，请先调用InitSDK")
 	}
 
 	cLogDir := C.CString(logDir)
@@ -143,9 +167,9 @@ type SessionInfo struct {
 //   - *SessionInfo: 会话信息（包含loginID等）
 //   - error: 错误信息，成功时为nil
 func LoginV40(cred *Credentials) (*SessionInfo, error) {
-	// 确保SDK已初始化（登录前必须调用）
-	if err := initSDK(); err != nil {
-		return nil, err
+	// 确保SDK已初始化
+	if !sdkInitialized {
+		return nil, fmt.Errorf("SDK未初始化，请先调用InitSDK")
 	}
 
 	var deviceInfoV40 C.NET_DVR_DEVICEINFO_V40
@@ -193,9 +217,9 @@ func LoginV40(cred *Credentials) (*SessionInfo, error) {
 //   - *SessionInfo: 会话信息
 //   - error: 错误信息，成功时为nil
 func LoginV30(cred *Credentials) (*SessionInfo, error) {
-	// 确保SDK已初始化（登录前必须调用）
-	if err := initSDK(); err != nil {
-		return nil, err
+	// 确保SDK已初始化
+	if !sdkInitialized {
+		return nil, fmt.Errorf("SDK未初始化，请先调用InitSDK")
 	}
 
 	var deviceInfoV30 C.NET_DVR_DEVICEINFO_V30

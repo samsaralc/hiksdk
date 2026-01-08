@@ -358,7 +358,15 @@ import (
 )
 
 func main() {
-	// 1. 登录设备
+	// 1. 初始化SDK
+	err := auth.InitSDK(0, 0, 0, true)
+	if err != nil {
+		fmt.Printf("SDK初始化失败: %v\n", err)
+		return
+	}
+	defer auth.Cleanup()
+
+	// 2. 登录设备
 	cred := &auth.Credentials{
 		IP:       "192.168.1.64",
 		Port:     8000,
@@ -366,35 +374,34 @@ func main() {
 		Password: "password",
 	}
 	
-	session, err := auth.LoginV30(cred)
+	session, err := auth.LoginV40(cred)
 	if err != nil {
 		fmt.Printf("登录失败: %v\n", err)
 		return
 	}
 	defer auth.Logout(session.LoginID)
-	defer auth.Cleanup()
 	
 	fmt.Printf("✓ 登录成功 (ID: %d)\n", session.LoginID)
 
-	// 2. 创建统一的PTZ控制器
+	// 3. 创建统一的PTZ控制器
 	ctrl := ptz.NewController(session.LoginID, 1)  // 通道1
 
-	// 3. 云台移动（自动控制时长）
+	// 4. 云台移动（自动控制时长）
 	fmt.Println("\n云台移动控制:")
 	ctrl.Right(5, 2*time.Second)  // 右转2秒
 	ctrl.Up(5, 2*time.Second)     // 上仰2秒
 
-	// 4. 相机控制
+	// 5. 相机控制
 	fmt.Println("\n相机控制:")
 	ctrl.ZoomIn(1*time.Second)    // 焦距放大1秒
 	
-	// 5. 辅助设备
+	// 6. 辅助设备
 	fmt.Println("\n辅助设备:")
 	ctrl.LightOn()                // 开启灯光
 	time.Sleep(2*time.Second)
 	ctrl.LightOff()               // 关闭灯光
 
-	// 6. 手动控制（灵活模式）
+	// 7. 手动控制（灵活模式）
 	fmt.Println("\n手动控制:")
 	ctrl.StartLeft(4)             // 开始左转
 	time.Sleep(3*time.Second)     // 自己控制时长
@@ -598,24 +605,23 @@ hiksdk/
 ```go
 import "github.com/samsaralc/hiksdk/core/auth"
 
-// v2.0+ 新版本（推荐）：自动初始化
+// 初始化SDK并设置连接参数
 func main() {
-	// SDK在第一次登录时自动初始化
-	cred := &auth.Credentials{
-		IP:       "192.168.1.64",
-		Port:     8000,
-		Username: "admin",
-		Password: "password",
-	}
+	// 方式1：使用默认参数（推荐）
+	err := auth.InitSDK(0, 0, 0, true)
+	// 超时2秒，重试5次，重连间隔10秒，启用重连
 	
-	session, err := auth.LoginV40(cred)  // 自动初始化SDK
+	// 方式2：自定义参数
+	err := auth.InitSDK(5000, 3, 15000, true)
+	// 超时5秒，重试3次，重连间隔15秒，启用重连
+	
 	if err != nil {
-		return
+		log.Fatal(err)
 	}
-	defer auth.Logout(session.LoginID)
 	
-	// 可选：程序退出时清理资源
+	// 程序退出时清理资源
 	defer auth.Cleanup()
+	
 	// ... 你的代码
 }
 ```
@@ -1144,8 +1150,11 @@ import (
 
 // 1. 使用 defer 确保资源释放
 func main() {
-    // 程序退出时清理 SDK
-    defer auth.Cleanup()
+    // 初始化SDK
+    if err := auth.InitSDK(0, 0, 0, true); err != nil {
+        log.Fatal(err)
+    }
+    defer auth.Cleanup() // 程序退出时清理 SDK
     
     // 登录设备
     cred := &auth.Credentials{IP: "192.168.1.64", Port: 8000, Username: "admin", Password: "password"}

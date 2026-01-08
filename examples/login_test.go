@@ -12,6 +12,14 @@ func TestLoginMethods(t *testing.T) {
 	t.Log("海康威视 SDK - 登录方式示例")
 	t.Log("========================================")
 
+	// 初始化SDK（使用默认参数：超时2秒，重试5次，重连间隔10秒，启用重连）
+	t.Log("\n[0] 初始化SDK...")
+	err := auth.InitSDK(0, 0, 0, true)
+	if err != nil {
+		t.Fatalf("✗ SDK初始化失败: %v", err)
+	}
+	defer auth.Cleanup()
+
 	// 设备连接凭据
 	cred := &auth.Credentials{
 		IP:       "192.168.1.64", // 替换为你的设备IP
@@ -90,10 +98,9 @@ func TestLoginMethods(t *testing.T) {
 	t.Log("  ✓ 简单直接")
 
 	t.Log("\n💡 建议:")
-	t.Log("  1. 优先使用 LoginV40()")
-	t.Log("  2. 如果失败，可尝试 LoginV30()")
-	t.Log("  3. 登录后务必调用 Logout() 释放资源")
-
-	// 程序结束时清理SDK
-	defer auth.Cleanup()
+	t.Log("  1. 程序启动时先调用 InitSDK() 初始化")
+	t.Log("  2. 优先使用 LoginV40()")
+	t.Log("  3. 如果失败，可尝试 LoginV30()")
+	t.Log("  4. 登录后务必调用 Logout() 释放资源")
+	t.Log("  5. 程序退出时调用 Cleanup() 清理SDK")
 }

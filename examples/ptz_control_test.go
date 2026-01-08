@@ -14,6 +14,14 @@ func TestPTZControl(t *testing.T) {
 	t.Log("海康威视 SDK - PTZ控制示例")
 	t.Log("========================================")
 
+	// 初始化SDK
+	t.Log("\n[0] 初始化SDK...")
+	err := auth.InitSDK(0, 0, 0, true)
+	if err != nil {
+		t.Fatalf("✗ SDK初始化失败: %v", err)
+	}
+	defer auth.Cleanup()
+
 	// 设备连接凭据
 	cred := &auth.Credentials{
 		IP:       "192.168.1.64",
@@ -23,14 +31,13 @@ func TestPTZControl(t *testing.T) {
 	}
 
 	// 登录设备
-	session, err := auth.LoginV30(cred)
+	session, err := auth.LoginV40(cred)
 	if err != nil {
 		t.Skipf("登录失败: %v", err)
 		return
 	}
 	t.Logf("登录成功 (ID: %d)", session.LoginID)
 	defer auth.Logout(session.LoginID)
-	defer auth.Cleanup()
 
 	// 选择通道
 	channel := 1
